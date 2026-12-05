@@ -16,7 +16,8 @@ backend, deployed on Render as a static site.
 - `blog.html` + `blog-*.html` — **The SBJ Blog** (menu label "Blog"). `blog.html`
   lists posts as cards; each post is its own page. First post:
   `blog-womans-perspective.html` (Marci DuBay, "A Woman's Perspective on
-  Sum-Bourbon Joe"). Each post has a share bar at the top and a share panel at
+  Sum-Bourbon Joe"); second post: `blog-show-some-love-macomb-mall.html` (Marci,
+  "Show Some Love: Local Shop #1", Macomb Mall / Dragonfly Clayworks). Each post has a share bar at the top and a share panel at
   the bottom (Share sheet on phones, Facebook, X, LinkedIn, Email, Copy link),
   wired by `assets/blog.js`. Shared links always use the post's canonical
   `sbjmacomb.com` address plus `utm_source=<network>&utm_medium=share&utm_campaign=blog`,
