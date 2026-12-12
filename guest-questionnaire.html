@@ -135,24 +135,25 @@ document.addEventListener("DOMContentLoaded", async () => {
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   if (!UUID.test(token)) return show("stateInvalid");
 
-  // booking link (public setting), shown after the guest finishes
-  async function bookingUrl() {
-    try {
-      const { data } = await db.from("sbj_settings").select("value").eq("key", "booking_url").maybeSingle();
-      const v = (data && data.value || "").trim();
-      return /^https?:\/\//i.test(v) ? v : "";
-    } catch (e) { return ""; }
-  }
-  async function renderDone(first, justSent) {
-    const url = await bookingUrl();
+  // The booking link is private. The database only returns it for guests an approver has approved.
+  const safeUrl = (v) => { v = String(v || "").trim(); return /^https?:\/\//i.test(v) ? v : ""; };
+  function renderDone(first, justSent, info) {
+    const approved = !!(info && info.approved);
+    const url = approved ? safeUrl(info.booking_url) : "";
     let html = '<p style="margin:0 0 14px;">' + (justSent ? "Thanks" + (first ? ", " + escapeHtml(first) : "") + "! Your answers are in." : "We already have your answers" + (first ? ", " + escapeHtml(first) : "") + ".") + "</p>";
     if (url) {
-      html += '<p style="margin:0 0 16px;">Last step: pick a time to record.</p><a class="btn btn-gold" target="_blank" rel="noopener" href="' + escapeHtml(url) + '">Pick A Recording Time</a>';
+      html += '<p style="margin:0 0 16px;">You\'re approved. Last step: pick a time to record.</p><a class="btn btn-gold" target="_blank" rel="noopener" href="' + escapeHtml(url) + '">Pick A Recording Time</a>';
+    } else if (approved) {
+      html += '<p style="margin:0;">You\'re approved! Joe\'s team will email you shortly with a link to pick a recording time.</p>';
     } else {
-      html += '<p style="margin:0;">Joe\'s team will email you shortly with a link to pick a recording time.</p>';
+      html += '<p style="margin:0;">Marci, our Director of Experiences, reviews every guest before recording times go out. Once she gives the okay, we\'ll email you a link to pick a time. This page will show it too, so check back.</p>';
     }
     $("doneBody").innerHTML = html;
     show("stateDone");
+  }
+  async function loadInfo() {
+    const r = await db.rpc("sbj_get_questionnaire", { p_token: token });
+    return Array.isArray(r.data) ? r.data[0] : r.data;
   }
 
   const { data, error } = await db.rpc("sbj_get_questionnaire", { p_token: token });
@@ -160,7 +161,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (error || !row) return show("stateInvalid");
   const first = row.first_name || "";
   if (first) $("qIntro").textContent = "Hi " + first + "! Takes about five minutes. This helps Joe plan a better conversation.";
-  if (row.submitted) return renderDone(first, false);
+  if (row.submitted) return renderDone(first, false, row);
   show("stateForm");
 
   $("qForm").addEventListener("submit", async (e) => {
@@ -179,10 +180,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (err || ok === false) {
       msg.textContent = err ? "Couldn't send that. Try again in a moment." : "These answers were already submitted.";
       msg.className = "msg err";
-      if (!err) renderDone(first, false);
+      if (!err) renderDone(first, false, await loadInfo());
       return;
     }
-    renderDone(first, true);
+    renderDone(first, true, await loadInfo());
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
 });
