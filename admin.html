@@ -70,10 +70,6 @@
   .badge { font-family: var(--font-mono); font-size:10px; letter-spacing:.05em; text-transform:uppercase; padding:3px 8px; border-radius:10px; border:1px solid var(--line); color: var(--cream-dim); }
   .badge.gold { color: var(--ink); background: var(--gold); border-color: var(--gold); }
   .badge.st { color: var(--gold); border-color: var(--gold); }
-  .badge.warn { color:#ffb4a2; border-color:#a8503f; }
-  .g-actions .btn[disabled] { opacity:.4; cursor:not-allowed; }
-  .approval-box { border:1px solid var(--line); border-radius:8px; padding:10px 12px; margin:6px 0 4px; font-size:13px; }
-  .approval-box.ok { border-color: var(--gold); }
   .guest-body { padding:4px 14px 16px; border-top:1px solid var(--line-soft); display:none; }
   .guest.open .guest-body { display:block; }
   .g-label { font-family: var(--font-mono); font-size:10px; letter-spacing:.06em; text-transform:uppercase; color: var(--cream-dim); margin:14px 0 5px; }
@@ -187,7 +183,7 @@
 
     <div class="card-block">
       <h2>Guest Pipeline</h2>
-      <div class="desc">Everyone who fills out "Tell Your Story," from first look to recorded. Click a guest to open their details, send the questionnaire, or invite them to record. <strong>A recording link only goes out for guests an approver (Marci) has approved.</strong></div>
+      <div class="desc">Everyone who fills out "Tell Your Story," from first look to recorded. Click a guest to open their details, send the questionnaire, or invite them to record.</div>
       <div class="pipe-tabs" id="pipeTabs"></div>
       <div id="pipeList" class="pipe-list"><div class="bar-empty">Loading&hellip;</div></div>
     </div>
@@ -196,7 +192,7 @@
       <h2>Guest Workflow Settings</h2>
       <div class="desc">Used by the automatic emails and the invite message. Emails need the Resend key and a verified sender set up once (see README); until then the pipeline still works and you can send messages yourself from here.</div>
       <div class="settings-grid">
-        <label>Booking link<input class="mini" type="url" id="setBooking" placeholder="https://calendly.com/... (only given to guests Marci has approved)"></label>
+        <label>Booking link<input class="mini" type="url" id="setBooking" placeholder="https://calendly.com/... (shown to guests after the questionnaire)"></label>
         <label>Team alert emails<input class="mini" type="text" id="setTeam" placeholder="joe@example.com, producer@example.com"></label>
         <label>Send-from address<input class="mini" type="text" id="setFrom" placeholder="Sum-Bourbon Joe &lt;hello@yourdomain.com&gt;"></label>
       </div>
@@ -388,6 +384,17 @@ $("signoutLink").addEventListener("click", async (e) => {
 const PAGE_LABELS = {
   index: "Home",
   watch: "Watch",
+  episodes: "Episodes", hosts: "Meet the Hosts",
+  "episode-s4e10-cheers-to-dragonfly-clayworks": "Episode S4E10: Cheers To Dragonfly Clayworks",
+  "episode-s4e9-bourbon-myths": "Episode S4E9: Bourbon Myths",
+  "episode-s4e8-happy-thanksgiving": "Episode S4E8: Happy Thanksgiving",
+  "episode-s4e7-cheers-to-lindsay-maria": "Episode S4E7: Cheers To Lindsay Maria",
+  "episode-s4e6-cheers-to-miranda-hopkins": "Episode S4E6: Cheers To Miranda Hopkins",
+  "episode-s4e5-lions-cider-and-halloween": "Episode S4E5: Lions, Cider, and Halloween",
+  "episode-s4e4-gibbs-goff-and-lakeside-mall-farewell": "Episode S4E4: Gibbs, Goff, and Lakeside Mall Farewell",
+  "episode-s4e3-dads-sons-and-tailgates": "Episode S4E3: Dads, Sons, and Tailgates",
+  "episode-s4e2-the-batman": "Episode S4E2: The Batman",
+  "episode-s4e1-were-back": "Episode S4E1: WE'RE BACK!",
   blog: "Blog",
   "blog-womans-perspective": "Blog: A Woman's Perspective",
   "blog-show-some-love-macomb-mall": "Blog: Show Some Love (Macomb Mall)",
@@ -521,10 +528,6 @@ let pipeFilter = "all";
 let openGuestId = null;
 let composerFor = null; // { id, kind: "questionnaire" | "invite" }
 let pipeSettings = {};
-let approvers = []; // people allowed to approve guests for booking: [{admin_id,label}]
-const needsApproval = (g) => !g.approved_at && !['passed', 'recorded'].includes(g.status);
-function iAmApprover() { const id = currentSession && currentSession.user && currentSession.user.id; return !!id && approvers.some((x) => x.admin_id === id); }
-function approverNames() { return approvers.map((x) => x.label).join(' or ') || 'an approver'; }
 
 function guestEmail(g) {
   if (g.email) return g.email;
@@ -551,20 +554,17 @@ async function loadStories() {
   const { data, error } = await db.from("sbj_story_submissions").select("*").order("created_at", { ascending: false });
   if (error) { list.innerHTML = `<div class="bar-empty">Couldn't load guests.</div>`; return; }
   guests = data || [];
-  const ap = await db.from("sbj_approvers").select("admin_id,label");
-  approvers = ap.data || [];
   renderPipeline();
 }
 
 function renderPipeline() {
   const counts = { all: guests.length };
   PIPE_STATUSES.forEach((s) => (counts[s] = guests.filter((g) => g.status === s).length));
-  counts.awaiting = guests.filter(needsApproval).length;
-  $("pipeTabs").innerHTML = ["all", "awaiting"].concat(PIPE_STATUSES).map((s) =>
-    `<button type="button" class="pipe-tab ${pipeFilter === s ? "on" : ""}" data-tab="${s}">${s === "awaiting" ? "needs approval" : s}<b>${counts[s]}</b></button>`
+  $("pipeTabs").innerHTML = ["all"].concat(PIPE_STATUSES).map((s) =>
+    `<button type="button" class="pipe-tab ${pipeFilter === s ? "on" : ""}" data-tab="${s}">${s}<b>${counts[s]}</b></button>`
   ).join("");
 
-  const shown = guests.filter((g) => pipeFilter === "all" || (pipeFilter === "awaiting" ? needsApproval(g) : g.status === pipeFilter));
+  const shown = guests.filter((g) => pipeFilter === "all" || g.status === pipeFilter);
   if (!shown.length) {
     $("pipeList").innerHTML = `<div class="bar-empty">${guests.length ? "No guests in this stage." : "No submissions yet."}</div>`;
     return;
@@ -578,7 +578,6 @@ function guestHtml(g) {
   let qBadge = "";
   if (g.q_submitted_at) qBadge = `<span class="badge gold">Questionnaire in</span>`;
   else if (g.q_sent_at) qBadge = `<span class="badge">Questionnaire sent</span>`;
-  const apBadge = g.approved_at ? `<span class="badge gold">Approved</span>` : (needsApproval(g) ? `<span class="badge warn">Needs approval</span>` : "");
   let body = "";
   if (open) {
     const qa = g.q_answers;
@@ -597,18 +596,11 @@ function guestHtml(g) {
       ${qaHtml}
       <div class="g-label">Notes (saved when you click away)</div>
       <textarea class="g-notes" data-notes="${g.id}" maxlength="4000" placeholder="Internal notes, only admins see this">${escapeHtml(g.notes || "")}</textarea>
-      <div class="g-label">Booking approval</div>
-      <div class="approval-box ${g.approved_at ? "ok" : ""}">${g.approved_at
-        ? `Approved${g.approved_by_name ? " by " + escapeHtml(g.approved_by_name) : ""} on ${fmtWhen(g.approved_at)}. The recording link can go out.`
-        : `Not approved yet. ${escapeHtml(approverNames())} must approve this guest before a recording link can go out.`}</div>
       <div class="g-label">Last contacted: ${fmtWhen(g.last_contacted_at)}</div>
       <div class="g-actions">
         <select class="mini status-select" data-status="${g.id}">${PIPE_STATUSES.map((v) => `<option value="${v}" ${g.status === v ? "selected" : ""}>${v}</option>`).join("")}</select>
         <button class="btn btn-rust" type="button" data-act="questionnaire" data-id="${g.id}">${g.q_sent_at ? "Resend questionnaire" : "Send questionnaire"}</button>
-        ${iAmApprover() ? (g.approved_at
-          ? `<button class="icon-btn" type="button" data-act="revoke" data-id="${g.id}">Revoke approval</button>`
-          : `<button class="btn btn-gold" type="button" data-act="approve" data-id="${g.id}">Approve for booking</button>`) : ""}
-        <button class="btn btn-gold" type="button" data-act="invite" data-id="${g.id}" ${g.approved_at ? "" : `disabled title="${escapeHtml(approverNames())} must approve this guest first"`}>Invite to record</button>
+        <button class="btn btn-gold" type="button" data-act="invite" data-id="${g.id}">Invite to record</button>
         <button class="icon-btn" type="button" data-act="contacted" data-id="${g.id}">Mark contacted today</button>
       </div>
       ${composerFor && composerFor.id === g.id ? composerHtml(g) : ""}
@@ -618,7 +610,7 @@ function guestHtml(g) {
     <div class="guest-head" data-toggle="${g.id}">
       <span class="g-name">${escapeHtml(g.name)}</span>
       <span class="g-sub">${escapeHtml(g.what_you_do || (g.story || "").slice(0, 80))}</span>
-      ${qBadge}${apBadge}
+      ${qBadge}
       <span class="badge st">${g.status}</span>
       <span class="g-date">${fmtWhen(g.created_at)}</span>
     </div>${body}</div>`;
@@ -708,16 +700,7 @@ $("pipeList").addEventListener("click", async (e) => {
       if (Object.keys(fields).length && !(await patchGuest(g.id, fields))) return;
       openComposer(g.id, "questionnaire");
     } else if (act.dataset.act === "invite") {
-      if (!g.approved_at) { alert(approverNames() + " has to approve this guest before a recording link can go out."); return; }
       openComposer(g.id, "invite");
-    } else if (act.dataset.act === "approve" || act.dataset.act === "revoke") {
-      const approving = act.dataset.act === "approve";
-      if (!approving && !confirm("Revoke approval for " + g.name + "? If a booking link was already sent to them, they can still use it.")) return;
-      const { data: upd, error: upErr } = await db.from("sbj_story_submissions")
-        .update({ approved_at: approving ? new Date().toISOString() : null }).eq("id", g.id).select("*").single();
-      if (upErr || !upd) { alert("Only " + approverNames() + " can approve or revoke guests."); return; }
-      Object.assign(g, upd);
-      renderPipeline();
     }
     return;
   }
@@ -759,7 +742,7 @@ $("saveSettingsBtn").addEventListener("click", async () => {
   const booking = $("setBooking").value.trim();
   if (booking && !/^https?:\/\//i.test(booking)) { msg.textContent = "Booking link must start with https://"; msg.className = "msg err"; return; }
   const rows = [
-    { key: "booking_url", value: booking, is_public: false },
+    { key: "booking_url", value: booking, is_public: true },
     { key: "team_emails", value: $("setTeam").value.trim(), is_public: false },
     { key: "from_email", value: $("setFrom").value.trim(), is_public: false },
   ].map((r) => ({ ...r, updated_at: new Date().toISOString() }));

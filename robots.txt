@@ -1,0 +1,8 @@
+# Sum-Bourbon Joe: everything public is open to search engines and AI answer engines.
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /guest-questionnaire.html
+Disallow: /bourbon.html
+
+Sitemap: https://sbjmacomb.com/sitemap.xml

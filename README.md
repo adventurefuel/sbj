@@ -13,6 +13,14 @@ backend, deployed on Render as a static site.
 - `index.html` — landing page. Hero, the four "what brought you here" cards
   (Tell Your Story / Watch / Bourbon Price Checker / What's Pouring
   Locally), the Proof Pack ticket tile, the "want to be on the show" steps, and the Tell Your Story CTA box.
+- `episodes.html` + `episode-s4eN-*.html` + `hosts.html` + `robots.txt` + `sitemap.xml` — **search & AI-search pages.**
+  Every full episode has its own page (YouTube embed, show notes, listen links, prev/next, follow buttons) with
+  `PodcastEpisode` + `VideoObject` structured data; `episodes.html` lists them; `hosts.html` is "Meet the Hosts" with
+  `Person` data and an FAQ (`FAQPage` data). The home page carries `PodcastSeries` data. All canonical/og tags use
+  `https://sbjmacomb.com` (never the onrender.com address). **To add an episode:** copy the newest `episode-s4e*.html`,
+  change the file name, title/description/canonical/og tags, the JSON-LD block (name, dates, duration as ISO like PT23M13S,
+  YouTube id, thumbnail), the embed id, and the show notes; add its card at the top of `episodes.html` and the home
+  page's "The Show" section (keep three), and add its URL to `sitemap.xml`.
 - `blog.html` + `blog-*.html` — **The SBJ Blog** (menu label "Blog"). `blog.html`
   lists posts as cards; each post is its own page. First post:
   `blog-womans-perspective.html` (Marci DuBay, "A Woman's Perspective on
@@ -79,9 +87,7 @@ backend, deployed on Render as a static site.
 - `guest-questionnaire.html` — private questionnaire page. Reached only
   through a per-guest link (`?t=<token>`) that an admin sends from the
   Guest Pipeline; answers are saved through the `sbj_submit_questionnaire`
-  function. After submitting, the guest sees the booking link **only if an
-  approver (Marci) has approved them**; otherwise they are told Marci will review
-  and email them.
+  function. After submitting, the guest sees the booking link.
 - `admin.html` — sign-in gated tool for managing the price sheet, events,
   the guest pipeline, and viewing the price-check log.
 - `assets/styles.css` — shared design tokens (Ink/near-black background,
@@ -101,7 +107,7 @@ backend, deployed on Render as a static site.
 - `assets/share-preview.jpg` — the 1200x630 image shown when a page link is
   shared (iMessage, WhatsApp, Facebook, LinkedIn, X, Slack). Every public page
   has a `share-preview` block of Open Graph / Twitter tags in its `<head>`.
-  The tags use the full address `https://sbj-gmu4.onrender.com`; if the site
+  The tags use the full address `https://sbjmacomb.com`; if the site
   moves to its own domain, find-and-replace that address in the HTML files.
   Link apps cache previews, so after changing the image or text, refresh a
   link with Facebook's Sharing Debugger or LinkedIn's Post Inspector.
@@ -207,17 +213,7 @@ future scheduler). It does not run when nobody opens the dashboard.
    edge function, which emails the team (`team_emails`) and sends the guest
    a confirmation (needs the email setup below; otherwise it quietly does
    nothing and the submission still lands in the pipeline).
-2. **Approval gate:** nobody gets the booking link until an approver (Marci)
-   clicks **Approve for booking** on the guest's card. Until then the guest shows a
-   "Needs approval" badge (and a "needs approval" tab), **Invite to record** is
-   disabled, and the questionnaire page does not reveal the link. The rule is
-   enforced in the database: the `booking_url` setting is private, only
-   `sbj_get_questionnaire` hands it out (for approved guests), and a trigger lets
-   only people listed in `sbj_approvers` set or clear `approved_at`. To add or
-   change an approver, insert/delete a row in `sbj_approvers` (admin id + label)
-   from the Supabase SQL editor. A booking link that was already emailed to a
-   guest cannot be revoked.
-   Then, in **Guest Pipeline** on `/admin.html`, open the guest, read the story,
+2. In **Guest Pipeline** on `/admin.html`, open the guest, read the story,
    and either **Send questionnaire** (opens an editable message with their
    private link; send by email, WhatsApp, or copy) or **Invite to record**
    (same, with the booking link). Statuses, notes, and last-contacted date
@@ -305,7 +301,7 @@ update it there once one exists.
 | `utm_medium` | type of placement | `bio`, `post`, `story`, `paid`, `email`, `print` |
 | `utm_campaign` | the push it belongs to | `holiday-pour`, `pull-up-a-chair`, `macomb-minute` |
 
-Optional: `utm_content` (which version, e.g. `reel-1`). Example: `https://sbj-gmu4.onrender.com/sponsor-kit.html?utm_source=instagram&utm_medium=bio&utm_campaign=pull-up-a-chair`
+Optional: `utm_content` (which version, e.g. `reel-1`). Example: `https://sbjmacomb.com/sponsor-kit.html?utm_source=instagram&utm_medium=bio&utm_campaign=pull-up-a-chair`
 
 The site remembers the most recent UTM tags for 30 days (browser storage), saves them on each sponsor inquiry (shown as "Came from" in admin and in the alert email), and records source/medium/campaign on pageviews. Untagged visits show as direct.
 
