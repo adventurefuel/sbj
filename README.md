@@ -17,7 +17,9 @@ backend, deployed on Render as a static site.
   Every full episode has its own page (YouTube embed, show notes, listen links, prev/next, follow buttons) with
   `PodcastEpisode` + `VideoObject` structured data; `episodes.html` lists them; `hosts.html` is "Meet the Hosts" with
   `Person` data and an FAQ (`FAQPage` data). The home page carries `PodcastSeries` data. All canonical/og tags use
-  `https://sbjmacomb.com` (never the onrender.com address). **To add an episode:** copy the newest `episode-s4e*.html`,
+  `https://sbjmacomb.com` (never the onrender.com address). **Credits (keep consistent everywhere):** Tarmale Daniel is the creator
+  and a producer (with Marcel Brown) and co-hosts with Joe Russo; Adventure Fuel is the production company that facilitates
+  production, publishing and marketing. This is stated on `hosts.html` and in every page's `PodcastSeries`/`Person` JSON-LD. **To add an episode:** copy the newest `episode-s4e*.html`,
   change the file name, title/description/canonical/og tags, the JSON-LD block (name, dates, duration as ISO like PT23M13S,
   YouTube id, thumbnail), the embed id, and the show notes; add its card at the top of `episodes.html` and the home
   page's "The Show" section (keep three), and add its URL to `sitemap.xml`.
